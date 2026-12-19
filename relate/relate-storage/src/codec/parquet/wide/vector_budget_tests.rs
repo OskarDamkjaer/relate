@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use arrow::array::{
+use arrow_array::{
     ArrayRef, FixedSizeBinaryArray, FixedSizeListArray, Float32Array, StringArray, StructArray,
 };
-use arrow::datatypes::{DataType, Field};
+use arrow_schema::{DataType, Field};
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use relate_core::{Node, PropertyMap, Value, VectorCoordKind};
 use relate_executor::Graph;
@@ -226,7 +226,7 @@ fn crafted_monolith_with_invalid_dimension_is_rejected_at_open() {
         item_field,
         0,
         child,
-        Some(arrow::buffer::NullBuffer::new_null(1)),
+        Some(arrow_buffer::NullBuffer::new_null(1)),
     ));
     reject_monolith(
         bad_list_field,
@@ -262,7 +262,7 @@ fn merge_columns_preserves_carried_v1_6_0_columns_over_budget_without_panicking(
 fn crafted_monolith_with_struct_wrapped_overbudget_vector_is_rejected_at_open() {
     let spec = wide_spec();
     // Wrap 3 x 32 KiB = 96 KiB vector fields inside a Struct
-    let fields: arrow::datatypes::Fields = vec![
+    let fields: arrow_schema::Fields = vec![
         Arc::new(spec.field("v1".to_string())),
         Arc::new(spec.field("v2".to_string())),
         Arc::new(spec.field("v3".to_string())),
@@ -276,7 +276,7 @@ fn crafted_monolith_with_struct_wrapped_overbudget_vector_is_rejected_at_open() 
             null_vector(spec, 1),
             null_vector(spec, 1),
         ],
-        Some(arrow::buffer::NullBuffer::new_null(1)),
+        Some(arrow_buffer::NullBuffer::new_null(1)),
     ));
     with_test_envelope(MAX_PAGE, MAX_ROW_BYTES, 50_000, || {
         reject_monolith(
@@ -301,7 +301,7 @@ fn crafted_monolith_with_variable_width_fixed_size_list_is_rejected_at_open() {
         item_field,
         4,
         child,
-        Some(arrow::buffer::NullBuffer::new_null(1)),
+        Some(arrow_buffer::NullBuffer::new_null(1)),
     ));
     reject_monolith(
         bad_list_field,
@@ -318,7 +318,7 @@ fn crafted_monolith_with_fixed_size_binary_is_rejected_at_open() {
     let child = Arc::new(
         FixedSizeBinaryArray::try_new(
             width,
-            arrow::buffer::Buffer::from_vec(vec![0u8; width as usize]),
+            arrow_buffer::Buffer::from_vec(vec![0u8; width as usize]),
             None,
         )
         .unwrap(),

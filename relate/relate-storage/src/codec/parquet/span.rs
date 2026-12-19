@@ -12,8 +12,8 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use arrow::array::Int64Array;
-use arrow::record_batch::RecordBatch;
+use arrow_array::Int64Array;
+use arrow_array::RecordBatch;
 use bytes::Bytes;
 use parquet::arrow::arrow_reader::{
     ArrowReaderMetadata, ArrowReaderOptions, ParquetRecordBatchReader,
@@ -451,8 +451,8 @@ mod tests {
     fn record_thread(
         graph: &dyn relate_engine_api::GraphImport,
         admission: &LoadAdmission,
-        batch: &arrow::record_batch::RecordBatch,
-        ids: &arrow::array::Int64Array,
+        batch: &arrow_array::RecordBatch,
+        ids: &arrow_array::Int64Array,
         decoded: &Decoded,
     ) -> Result<()> {
         let current = thread::current();

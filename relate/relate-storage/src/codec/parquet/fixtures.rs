@@ -6,9 +6,10 @@
 use std::sync::Arc;
 
 use crate::snapshot::Kind;
-use arrow::array::{ArrayRef, Int64Array, Int64Builder, ListBuilder, StringArray, StringBuilder};
-use arrow::datatypes::{DataType, Field, Schema};
-use arrow::record_batch::RecordBatch;
+use arrow_array::builder::{Int64Builder, ListBuilder, StringBuilder};
+use arrow_array::RecordBatch;
+use arrow_array::{ArrayRef, Int64Array, StringArray};
+use arrow_schema::{DataType, Field, Schema};
 use parquet::arrow::ArrowWriter;
 use relate_core::{Error, Result};
 

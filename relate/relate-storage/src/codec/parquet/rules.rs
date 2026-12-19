@@ -5,8 +5,8 @@
 
 use std::ops::Range;
 
-use arrow::array::{Array, Int64Array};
-use arrow::record_batch::RecordBatch;
+use arrow_array::RecordBatch;
+use arrow_array::{Array, Int64Array};
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use parquet::file::reader::ChunkReader;
 use relate_core::{Error, Result};

@@ -4,7 +4,7 @@
 //! held to [`super::ShardRules`]. An untrusted monolith must still not
 //! declare unbounded child allocations in its Arrow schema.
 
-use arrow::datatypes::{DataType, Field, Schema};
+use arrow_schema::{DataType, Field, Schema};
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use parquet::file::reader::ChunkReader;
 use relate_core::Result;

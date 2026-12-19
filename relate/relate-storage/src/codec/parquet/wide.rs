@@ -10,9 +10,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use arrow::array::{Array, BooleanArray, Float64Array, Int64Array, StringArray};
-use arrow::datatypes::{DataType, Field, Schema};
-use arrow::record_batch::RecordBatch;
+use arrow_array::RecordBatch;
+use arrow_array::{Array, BooleanArray, Float64Array, Int64Array, StringArray};
+use arrow_schema::{DataType, Field, Schema};
 use relate_core::{Error, PropertyMap, Result, Value};
 use relate_engine_api::{GlobalCounts, KeyShape, ValueShape};
 

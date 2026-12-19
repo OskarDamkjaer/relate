@@ -436,7 +436,7 @@ pub(super) fn ranges(parts: &[ShardPart]) -> Vec<(i64, i64)> {
 
 /// The ids in published shard `path`, in file order.
 pub(super) fn shard_ids(store: &StoreTarget, path: &str) -> Vec<i64> {
-    use arrow::array::{Array, Int64Array};
+    use arrow_array::{Array, Int64Array};
     let file = bytes::Bytes::from(get_object(store, path).unwrap());
     let reader = parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder::try_new(file)
         .unwrap()

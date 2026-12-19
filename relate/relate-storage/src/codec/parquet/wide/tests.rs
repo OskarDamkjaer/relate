@@ -351,7 +351,7 @@ fn labels_round_trip_in_stored_order() {
     let labels = batch
         .column(1)
         .as_any()
-        .downcast_ref::<arrow::array::ListArray>()
+        .downcast_ref::<arrow_array::ListArray>()
         .unwrap();
     assert_eq!(labels.value_length(0), 3);
 }

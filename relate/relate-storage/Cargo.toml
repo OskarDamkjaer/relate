@@ -11,7 +11,7 @@ repository.workspace = true
 default = ["parquet"]
 # Parquet snapshot codec (ADR-0105). Without it, new stores use the JSON codec
 # and Parquet stores fail closed at open.
-parquet = ["dep:arrow", "dep:parquet", "dep:bytes"]
+parquet = ["dep:arrow-array", "dep:arrow-buffer", "dep:arrow-schema", "dep:parquet", "dep:bytes"]
 # EXPERIMENTAL, default off: an rkyv snapshot codec (measurement only; not
 # a product codec until an ADR promotes it). The flat value table keeps the
 # archive's type non-recursive, so `bytecheck` validates it and the load
@@ -43,7 +43,9 @@ web-time = { workspace = true }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # No arrow features: the former `json` feature was dead config (nothing uses
 # arrow-json; the dylib is byte-identical without it).
-arrow = { workspace = true, optional = true }
+arrow-array = { workspace = true, optional = true }
+arrow-buffer = { workspace = true, optional = true }
+arrow-schema = { workspace = true, optional = true }
 parquet = { workspace = true, optional = true }
 # Experimental codec (default off). rkyv 0.8 is the archive library.
 # `bytecheck` validates the archive on load and `unaligned` lets it sit

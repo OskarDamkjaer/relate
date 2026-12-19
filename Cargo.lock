@@ -4153,7 +4153,9 @@ dependencies = [
 name = "relate-storage"
 version = "1.7.1"
 dependencies = [
- "arrow",
+ "arrow-array",
+ "arrow-buffer",
+ "arrow-schema",
  "bytes",
  "crc32fast",
  "fs4",

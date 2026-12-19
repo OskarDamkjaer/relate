@@ -10,8 +10,8 @@
 use std::io::Write;
 use std::sync::Arc;
 
-use arrow::datatypes::{DataType, Schema};
-use arrow::record_batch::RecordBatch;
+use arrow_array::RecordBatch;
+use arrow_schema::{DataType, Schema};
 #[cfg(test)]
 use bytes::Bytes;
 use parquet::arrow::ArrowWriter;

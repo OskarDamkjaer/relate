@@ -1,11 +1,11 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use arrow::array::{
+use arrow_array::{
     ArrayRef, FixedSizeBinaryArray, FixedSizeListArray, Float16Array, Float32Array, Float64Array,
 };
-use arrow::buffer::Buffer;
-use arrow::datatypes::{DataType, Field};
+use arrow_buffer::Buffer;
+use arrow_schema::{DataType, Field};
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use relate_core::{Error, Node, PropertyMap, Relationship, Value, VectorCoordKind};
 use relate_executor::Graph;

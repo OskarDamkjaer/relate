@@ -8,12 +8,14 @@ use std::collections::HashMap;
 use std::num::NonZeroU16;
 use std::sync::Arc;
 
-use arrow::array::{
+use arrow_array::types::{ArrowPrimitiveType, Float16Type};
+use arrow_array::RecordBatch;
+use arrow_array::{
     Array, ArrayRef, FixedSizeBinaryArray, FixedSizeListArray, Float16Array, Float32Array,
-    Float64Array, Int16Array, Int32Array, Int64Array, Int8Array, NullBufferBuilder,
+    Float64Array, Int16Array, Int32Array, Int64Array, Int8Array,
 };
-use arrow::datatypes::{ArrowPrimitiveType, DataType, Field, Float16Type};
-use arrow::record_batch::RecordBatch;
+use arrow_buffer::NullBufferBuilder;
+use arrow_schema::{DataType, Field};
 use relate_core::{Error, Result, Value, VectorCoordKind};
 use relate_model::{
     arrow_vector_value_type, VectorCoords, VectorFamily, ARROW_VALUE_TYPE_KEY,
@@ -335,7 +337,7 @@ impl VectorBuilder {
             VectorValueBuf::F64(v) => Arc::new(Float64Array::from(v)),
             VectorValueBuf::F16(v) => Arc::new(Float16Array::from(v)),
             VectorValueBuf::Bf16(v) => Arc::new(
-                FixedSizeBinaryArray::try_new(2, arrow::buffer::Buffer::from_vec(v), None)
+                FixedSizeBinaryArray::try_new(2, arrow_buffer::Buffer::from_vec(v), None)
                     .map_err(|e| Error::storage(e.to_string()))?,
             ),
             VectorValueBuf::I8(v) => Arc::new(Int8Array::from(v)),
@@ -485,7 +487,7 @@ impl<'a> VectorValues<'a> {
 /// and increase batch write size (ADR-0818).
 pub(in crate::codec::parquet) fn tune_vector_writer_properties(
     mut builder: parquet::file::properties::WriterPropertiesBuilder,
-    schema: &arrow::datatypes::Schema,
+    schema: &arrow_schema::Schema,
 ) -> Result<parquet::file::properties::WriterProperties> {
     use parquet::arrow::ArrowSchemaConverter;
     let vector_roots: std::collections::BTreeSet<&str> = schema

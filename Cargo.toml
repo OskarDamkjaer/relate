@@ -184,6 +184,7 @@ pyo3 = { version = "0.30", features = ["extension-module"] }
 # and dropping the default set keeps unused modes out of every bump.
 arrow = { version = "60", default-features = false }
 arrow-array = "60"
+arrow-buffer = "60"
 arrow-schema = "60"
 arrow-ipc = "60"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "signal"] }
