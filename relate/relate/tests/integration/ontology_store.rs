@@ -5,7 +5,7 @@
 //! publishes the document at checkpoint — on Native directories, a
 //! shared `MemoryVfs`, and `.rl` bundles, with both snapshot codecs.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 
@@ -93,29 +93,44 @@ where
 
 #[test]
 fn native_dir_roundtrips_compiled_codecs() {
-    common::ontology::preview_ontology();
     roundtrips_compiled_codecs(|codec| {
         let dir = tempfile::tempdir().unwrap();
-        move || Database::open_with(dir.path().to_str().unwrap(), opts(codec)).unwrap()
+        move || {
+            Database::open_with(
+                dir.path().to_str().unwrap(),
+                common::ontology::with_ontology(opts(codec)),
+            )
+            .unwrap()
+        }
     });
 }
 
 #[test]
 fn memory_vfs_roundtrips_compiled_codecs() {
-    common::ontology::preview_ontology();
     roundtrips_stores_without_a_native_root(|codec| {
         let vfs: Arc<dyn Vfs> = Arc::new(MemoryVfs::new());
-        move || Database::open_vfs(Arc::clone(&vfs), opts(codec)).unwrap()
+        move || {
+            Database::open_vfs(
+                Arc::clone(&vfs),
+                common::ontology::with_ontology(opts(codec)),
+            )
+            .unwrap()
+        }
     });
 }
 
 #[test]
 fn bundle_roundtrips_compiled_codecs() {
-    common::ontology::preview_ontology();
     roundtrips_stores_without_a_native_root(|codec| {
         let dir = tempfile::tempdir().unwrap();
         let uri = dir.path().join("graph.rl");
-        move || Database::open_with(uri.to_str().unwrap(), opts(codec)).unwrap()
+        move || {
+            Database::open_with(
+                uri.to_str().unwrap(),
+                common::ontology::with_ontology(opts(codec)),
+            )
+            .unwrap()
+        }
     });
 }
 
@@ -127,17 +142,24 @@ fn bundle_roundtrips_compiled_codecs() {
 /// checkpoint and makes the same scenario racy.
 #[test]
 fn set_without_checkpoint_survives_reopen_via_wal() {
-    common::ontology::preview_ontology();
     // Memory-VFS stores only: the LSM keyspace codec needs a directory.
     for &codec in SnapshotCodecKind::compiled() {
         let vfs: Arc<dyn Vfs> = Arc::new(MemoryVfs::new());
         {
-            let db = Database::open_vfs(Arc::clone(&vfs), opts(codec)).unwrap();
+            let db = Database::open_vfs(
+                Arc::clone(&vfs),
+                common::ontology::with_ontology(opts(codec)),
+            )
+            .unwrap();
             db.commit_ontology_set(DOC.to_string()).unwrap();
             // No checkpoint: the document lives only in the WAL.
             db.leak_without_checkpoint();
         }
-        let db = Database::open_vfs(Arc::clone(&vfs), opts(codec)).unwrap();
+        let db = Database::open_vfs(
+            Arc::clone(&vfs),
+            common::ontology::with_ontology(opts(codec)),
+        )
+        .unwrap();
         assert_eq!(db.ontology_document().unwrap().as_deref(), Some(DOC));
     }
 }
@@ -148,12 +170,11 @@ fn set_without_checkpoint_survives_reopen_via_wal() {
 /// segments only.
 #[test]
 fn drop_checkpoint_and_recycle_returns_the_store_to_the_plain_format() {
-    common::ontology::preview_ontology();
     for &codec in SnapshotCodecKind::compiled() {
         let dir = tempfile::tempdir().unwrap();
         let uri = dir.path().to_str().unwrap().to_string();
 
-        let db = Database::open_with(&uri, opts(codec)).unwrap();
+        let db = Database::open_with(&uri, common::ontology::with_ontology(opts(codec))).unwrap();
         db.commit_ontology_set(DOC.to_string()).unwrap();
         // The set's force-rotation leaves a closed segment, which schedules
         // a background checkpoint; this explicit checkpoint drains it, so
@@ -169,7 +190,7 @@ fn drop_checkpoint_and_recycle_returns_the_store_to_the_plain_format() {
         assert_eq!(magics(dir.path(), codec), vec![*b"MDBWAL03"]);
 
         drop(db);
-        let db = Database::open_with(&uri, opts(codec)).unwrap();
+        let db = Database::open_with(&uri, common::ontology::with_ontology(opts(codec))).unwrap();
         assert_eq!(db.ontology_document().unwrap(), None);
     }
 }
@@ -178,17 +199,16 @@ fn drop_checkpoint_and_recycle_returns_the_store_to_the_plain_format() {
 /// (ADR-0120 §7 through `publish_cut`).
 #[test]
 fn clone_carries_the_ontology_document() {
-    common::ontology::preview_ontology();
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("source").to_str().unwrap().to_string();
     let dest = dir.path().join("dest").to_str().unwrap().to_string();
     {
-        let db = Database::open(&source).unwrap();
+        let db = Database::open_with(&source, common::ontology::options()).unwrap();
         db.commit_ontology_set(DOC.to_string()).unwrap();
         db.checkpoint().unwrap();
     }
     Database::clone(&source, &dest, Default::default()).unwrap();
-    let db = Database::open(&dest).unwrap();
+    let db = Database::open_with(&dest, common::ontology::options()).unwrap();
     assert_eq!(db.ontology_document().unwrap().as_deref(), Some(DOC));
 }
 
@@ -198,8 +218,7 @@ fn clone_carries_the_ontology_document() {
 /// check is gone with the derived graph.
 #[test]
 fn invalid_document_is_refused() {
-    common::ontology::preview_ontology();
-    let db = Database::open(":memory:").unwrap();
+    let db = Database::open_with(":memory:", common::ontology::options()).unwrap();
     let err = err_text(
         db.commit_ontology_set("{\"schema\":\"wrong\",\"id\":\"x\",\"version\":\"1\"}".to_string()),
     );
@@ -216,8 +235,7 @@ fn invalid_document_is_refused() {
 /// the document is reachable only through the `db.ontology.*` procedures.
 #[test]
 fn stored_document_derives_no_queryable_graph() {
-    common::ontology::preview_ontology();
-    let db = Database::open(":memory:").unwrap();
+    let db = Database::open_with(":memory:", common::ontology::options()).unwrap();
     db.commit_ontology_set(DOC.to_string()).unwrap();
     let mut conn = db.connect().unwrap();
     let result = conn.query("MATCH (n) RETURN count(n) AS c").unwrap();
@@ -250,7 +268,6 @@ const PRE_BUMP_DOC: &str = concat!(
 /// rejects the document.
 #[test]
 fn pre_bump_stored_document_opens_and_fails_its_readers() {
-    common::ontology::preview_ontology();
     let dir = tempfile::tempdir().unwrap();
     let uri = dir.path().join("db");
     seed_store(&uri, SnapshotCodecKind::Json);
@@ -263,7 +280,8 @@ fn pre_bump_stored_document_opens_and_fails_its_readers() {
 
     // The open path screens syntax only: the pre-bump document is expected
     // at rest and must not be refused.
-    let db = Database::open(uri.to_str().unwrap()).expect("a pre-bump stored document opens");
+    let db = Database::open_with(uri.to_str().unwrap(), common::ontology::options())
+        .expect("a pre-bump stored document opens");
     assert_eq!(
         db.ontology_document().unwrap().as_deref(),
         Some(PRE_BUMP_DOC)
@@ -326,7 +344,6 @@ fn pre_bump_stored_document_opens_and_fails_its_readers() {
 /// nothing but the spelling.
 #[test]
 fn an_older_released_stored_document_renders_and_applies() {
-    common::ontology::preview_ontology();
     let dir = tempfile::tempdir().unwrap();
     let uri = dir.path().join("db");
     seed_store(&uri, SnapshotCodecKind::Json);
@@ -334,7 +351,8 @@ fn an_older_released_stored_document_renders_and_applies() {
     let older = common::ontology::older_released(DOC, common::ontology::RETIRED_MAIN_URI);
     common::store::plant_ontology_record(&uri, &older);
 
-    let db = Database::open(uri.to_str().unwrap()).expect("an older released document opens");
+    let db = Database::open_with(uri.to_str().unwrap(), common::ontology::options())
+        .expect("an older released document opens");
     assert_eq!(
         db.ontology_document().unwrap().as_deref(),
         Some(older.as_str())
@@ -372,7 +390,7 @@ fn an_older_released_stored_document_renders_and_applies() {
 /// form is what re-stamps.
 #[test]
 fn the_facade_accepts_an_older_released_version() {
-    let db = Database::open(":memory:").unwrap();
+    let db = Database::open_with(":memory:", common::ontology::options()).unwrap();
     let older = common::ontology::older_released(DOC, common::ontology::RETIRED_MAIN_URI);
     db.commit_ontology_set(older.clone()).unwrap();
     assert_eq!(
@@ -389,7 +407,6 @@ fn the_facade_accepts_an_older_released_version() {
 /// is the core validation's own refusal.)
 #[test]
 fn invalid_stored_document_fails_apply_but_renders_in_get() {
-    common::ontology::preview_ontology();
     let invalid = concat!(
         "{\"schema\":\"https://neo4j.com/docs/ontology-graph-spec/1.1.0/schema.json\",",
         "\"id\":\"invalid\",\"version\":\"1\",",
@@ -404,7 +421,8 @@ fn invalid_stored_document_fails_apply_but_renders_in_get() {
     seed_store(&uri, SnapshotCodecKind::Json);
     plant_ontology_record(&uri, invalid);
 
-    let db = Database::open(uri.to_str().unwrap()).expect("the syntax-screened store opens");
+    let db = Database::open_with(uri.to_str().unwrap(), common::ontology::options())
+        .expect("the syntax-screened store opens");
     let mut conn = db.connect().unwrap();
 
     // `get` runs only the parse and version gate: the document renders.

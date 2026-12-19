@@ -300,6 +300,17 @@ lto = false
 codegen-units = 16
 strip = "none"
 
+# Line tables only: file:line backtraces stay, the type and variable DWARF
+# a debugger reads does not. Full debuginfo is ~92% of each engine test
+# binary (866 MB vs 306 MB), and the relate crate links 46 of them, so a
+# local `cargo test -p relate --no-run` used ~33 GB of target/ with full
+# debuginfo against 15 GB with this. CI has set the same level through
+# CARGO_PROFILE_DEV_DEBUG since ADR-0255; this makes local builds match.
+# `test` inherits it. For a debugger session:
+# CARGO_PROFILE_DEV_DEBUG=full cargo build ...
+[profile.dev]
+debug = "line-tables-only"
+
 # ADR-0253: exec-heavy unit/integration suites (relate, executor,
 # storage, datasets) run 3-15x faster at opt-level 1 while debug assertions
 # and overflow checks stay on; cheap suites pay seconds of extra compile.

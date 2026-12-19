@@ -14,7 +14,7 @@
 //! `recovery_fails_closed.rs`; here the record decodes fine — the planted
 //! document is the payload).
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 
@@ -36,8 +36,7 @@ fn deep_yaml() -> String {
 
 #[test]
 fn ontology_set_rejects_deep_document_and_store_stays_unchanged() {
-    common::ontology::preview_ontology();
-    let db = Database::open(":memory:").unwrap();
+    let db = Database::open_with(":memory:", common::ontology::options()).unwrap();
     let mut conn = db.connect().unwrap();
 
     let err = err_text(conn.query_with_params(
@@ -55,7 +54,6 @@ fn ontology_set_rejects_deep_document_and_store_stays_unchanged() {
 
 #[test]
 fn deep_ontology_in_wal_fails_open_with_typed_error() {
-    common::ontology::preview_ontology();
     let dir = tempfile::tempdir().unwrap();
     let uri = dir.path().join("db");
     seed_store(&uri, SnapshotCodecKind::Json);
@@ -67,7 +65,7 @@ fn deep_ontology_in_wal_fails_open_with_typed_error() {
     // planted document — not a stack-overflow abort. Two attempts: the
     // failed open must leave the WAL byte-identical for the next one.
     for _ in 0..2 {
-        let err = Database::open(uri.to_str().unwrap())
+        let err = Database::open_with(uri.to_str().unwrap(), common::ontology::options())
             .err()
             .expect("a store with a too-deep ontology in the WAL must fail open");
         assert!(err.to_string().contains(DEPTH_ERROR), "{err}");
