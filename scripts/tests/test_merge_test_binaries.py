@@ -87,6 +87,33 @@ class LayoutTests(unittest.TestCase):
                     )
 
 
+    def test_the_separate_binaries_match_the_budget(self) -> None:
+        # The drift guard: a file that cannot share the process (a preview
+        # setter, an env pin, a memory sampler) is legitimately kept, so the
+        # two invariants above cannot see it arrive. The budget can.
+        self.assertEqual(sorted(merge.SEPARATE_BUDGET), crates())
+        for crate in crates():
+            plan = layout(crate)
+            budget = merge.SEPARATE_BUDGET[crate]
+            reasons = "\n".join(f"  {stem}: {reason}" for stem, reason in plan.kept)
+            with self.subTest(crate=crate):
+                self.assertLessEqual(
+                    len(plan.kept),
+                    budget,
+                    f"{crate}: {len(plan.kept)} test files stay separate binaries, "
+                    f"budget {budget} (SEPARATE_BUDGET in scripts/merge-test-binaries.py). "
+                    "Each one links the whole engine again. Prefer a per-connection "
+                    "preview opt-in (OpenOptions.preview) or the env seam; raise the "
+                    "budget only on purpose.\n" + reasons,
+                )
+                self.assertGreaterEqual(
+                    len(plan.kept),
+                    budget,
+                    f"{crate}: only {len(plan.kept)} files stay separate; lower "
+                    f"SEPARATE_BUDGET to {len(plan.kept)} so the saving holds.",
+                )
+
+
 class ReferenceRewriteTests(unittest.TestCase):
     """The reference rewrite left no mention behind — through the producer's
     own mention scan, not a re-derivation."""

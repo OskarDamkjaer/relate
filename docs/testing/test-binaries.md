@@ -86,6 +86,14 @@ layout. The move is idempotent, so
 re-running it after new files land directly in `tests/` folds in the
 shareable ones.
 
+The number of separate binaries is budgeted: `SEPARATE_BUDGET` in
+`scripts/merge-test-binaries.py` holds each crate's count, and
+`scripts/tests/test_merge_test_binaries.py` fails when the layout leaves
+it in either direction. A new file that must stay separate raises the
+number in the same change, visibly in review; a change that folds a file
+in lowers it. The `review-scripts-test` workflow runs the check whenever
+a crate's `tests/` top level or `tests/integration/` changes.
+
 The committed `main.rs` files are the generator's output, byte for byte —
 generated, not editable: `scripts/tests/test_merge_test_binaries.py` (the
 `test-merge-test-binaries` Makefile target, a `test-scripts` member) fails

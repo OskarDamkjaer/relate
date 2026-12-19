@@ -19,6 +19,15 @@ on:
       - "scripts/tests/fixtures/repo-signing/**"
       - "extensions/*/Cargo.toml"
       - "extensions/*/package/extension.json"
+      # The integration-test binary layout (test-merge-test-binaries):
+      # a new file directly under tests/ is either shareable (must be
+      # merged) or a new separate binary (counts against SEPARATE_BUDGET).
+      # Both arrive without touching scripts/, so the guard must run on
+      # the test folders themselves.
+      - "relate/relate/tests/*.rs"
+      - "relate/relate/tests/integration/**"
+      - "surfaces/relate-cli/tests/*.rs"
+      - "surfaces/relate-cli/tests/integration/**"
       # Shard coverage (test-shard-coverage.bats) checks workspace
       # membership against .sonic/ci.yml's shard lists; trigger whenever
       # a member manifest or shard list changes so a new crate cannot

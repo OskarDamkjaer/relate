@@ -93,6 +93,19 @@ ISOLATION_PATTERNS = {
 # keyed by repo-relative crate dir so a bare re-run reproduces the
 # committed layout.
 
+# The separate-binary budget: how many test files each crate keeps as a
+# binary of its own. Every separate binary links the whole engine again,
+# so the count is what the merge saves and what drift erodes.
+# `scripts/tests/test_merge_test_binaries.py` holds the committed layout
+# equal to it in both directions: a new separate file fails until a change
+# raises the number on purpose (prefer the per-connection preview opt-in,
+# `OpenOptions.preview`, over a new setter), and a file folded in fails
+# until the number comes down, so the budget only tightens by default.
+SEPARATE_BUDGET = {
+    "relate/relate": 29,
+    "surfaces/relate-cli": 0,
+}
+
 # The one spelling of the shared binary's name (the guard reads it too).
 DEFAULT_BINARY = "integration"
 KEEP_ALWAYS = {
