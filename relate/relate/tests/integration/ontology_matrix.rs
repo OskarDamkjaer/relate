@@ -13,7 +13,7 @@
 //! only what neither covers: procedure-driven durability across the full
 //! store-kind × codec matrix, and procedure-driven format transitions.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 
@@ -55,7 +55,7 @@ relationships:
 /// JSON-in leg pins that the store keeps the codec's canonical form of
 /// it (compact, the shorthand expanded), served byte-identically after a
 /// reopen.
-const EXAMPLE_JSON: &str = include_str!("../../relate-ontology/schema/example.json");
+const EXAMPLE_JSON: &str = include_str!("../../../relate-ontology/schema/example.json");
 
 const GET_YAML: &str = "CALL db.ontology.get() YIELD ontology RETURN ontology";
 const GET_JSON: &str = "CALL db.ontology.get('json') YIELD ontology RETURN ontology";
@@ -169,7 +169,7 @@ fn native_dir_reopen(codec: SnapshotCodecKind) -> Box<dyn Fn() -> Database> {
     let uri = dir.path().to_str().unwrap().to_string();
     Box::new(move || {
         let _tempdir = &dir;
-        Database::open_with(&uri, opts(codec)).unwrap()
+        Database::open_with(&uri, common::ontology::with_ontology(opts(codec))).unwrap()
     })
 }
 
@@ -178,7 +178,13 @@ fn native_dir_reopen(codec: SnapshotCodecKind) -> Box<dyn Fn() -> Database> {
 /// store across open/close (the ontology_store.rs pattern).
 fn memory_vfs_reopen(codec: SnapshotCodecKind) -> Box<dyn Fn() -> Database> {
     let vfs: Arc<dyn Vfs> = Arc::new(MemoryVfs::new());
-    Box::new(move || Database::open_vfs(Arc::clone(&vfs), opts(codec)).unwrap())
+    Box::new(move || {
+        Database::open_vfs(
+            Arc::clone(&vfs),
+            common::ontology::with_ontology(opts(codec)),
+        )
+        .unwrap()
+    })
 }
 
 /// Open a `.rl` bundle in a fresh tempdir under `codec`; the returned
@@ -188,7 +194,7 @@ fn bundle_reopen(codec: SnapshotCodecKind) -> Box<dyn Fn() -> Database> {
     let uri = dir.path().join("graph.rl").to_str().unwrap().to_string();
     Box::new(move || {
         let _tempdir = &dir;
-        Database::open_with(&uri, opts(codec)).unwrap()
+        Database::open_with(&uri, common::ontology::with_ontology(opts(codec))).unwrap()
     })
 }
 
@@ -222,19 +228,16 @@ fn run_matrix_stores_without_a_native_root(
 
 #[test]
 fn native_directory_procedure_matrix_compiled_codecs() {
-    common::ontology::preview_ontology();
     run_matrix(native_dir_reopen);
 }
 
 #[test]
 fn memory_vfs_procedure_matrix_compiled_codecs() {
-    common::ontology::preview_ontology();
     run_matrix_stores_without_a_native_root(memory_vfs_reopen);
 }
 
 #[test]
 fn bundle_procedure_matrix_compiled_codecs() {
-    common::ontology::preview_ontology();
     run_matrix_stores_without_a_native_root(bundle_reopen);
 }
 
@@ -252,12 +255,11 @@ fn bundle_procedure_matrix_compiled_codecs() {
 /// rotation the facade test does not observe.
 #[test]
 fn procedure_driven_format_transitions() {
-    common::ontology::preview_ontology();
     for &codec in SnapshotCodecKind::compiled() {
         let dir = tempfile::tempdir().unwrap();
         let uri = dir.path().to_str().unwrap().to_string();
 
-        let db = Database::open_with(&uri, opts(codec)).unwrap();
+        let db = Database::open_with(&uri, common::ontology::with_ontology(opts(codec))).unwrap();
         let mut conn = db.connect().unwrap();
         // A fresh store is the plain format: one MDBWAL03 segment.
         assert_eq!(magics(dir.path(), codec), vec![*b"MDBWAL03"]);
@@ -301,7 +303,7 @@ fn procedure_driven_format_transitions() {
         // And the empty state survives a reopen, observed through Cypher.
         drop(conn);
         drop(db);
-        let db = Database::open_with(&uri, opts(codec)).unwrap();
+        let db = Database::open_with(&uri, common::ontology::with_ontology(opts(codec))).unwrap();
         let mut conn = db.connect().unwrap();
         assert_eq!(get_doc(&mut conn, GET_YAML), Value::Null);
         assert_eq!(magics(dir.path(), codec), vec![*b"MDBWAL03"]);
